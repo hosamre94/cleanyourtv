@@ -55,14 +55,14 @@
                         android:text="الفجر"
                         android:textColor="#E2E8F0"
                         android:textSize="15sp"
-                        android:fontFamily="@font/thmanyah_medium" />
+                        android:fontFamily="@string/font_medium" />
 
                     <TextView
                         android:id="@+id/prayerNextBadge0"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="10sp"
-                        android:fontFamily="@font/thmanyah_regular"
+                        android:fontFamily="@string/font_regular"
                         android:layout_marginStart="6dp"
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
@@ -78,7 +78,7 @@
                     android:text="4:51 ص"
                     android:textColor="#FFFFFF"
                     android:textSize="21sp"
-                    android:fontFamily="@font/thmanyah_bold" />
+                    android:fontFamily="@string/font_bold" />
 
                 <TextView
                     android:id="@+id/prayerSunriseSub"
@@ -87,7 +87,7 @@
                     android:text="الشروق 6:06 ص"
                     android:textColor="#94A3B8"
                     android:textSize="10sp"
-                    android:fontFamily="@font/thmanyah_regular"
+                    android:fontFamily="@string/font_regular"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
         </FrameLayout>
@@ -124,14 +124,14 @@
                         android:text="الظهر"
                         android:textColor="#E2E8F0"
                         android:textSize="15sp"
-                        android:fontFamily="@font/thmanyah_medium" />
+                        android:fontFamily="@string/font_medium" />
 
                     <TextView
                         android:id="@+id/prayerNextBadge1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="10sp"
-                        android:fontFamily="@font/thmanyah_regular"
+                        android:fontFamily="@string/font_regular"
                         android:layout_marginStart="6dp"
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
@@ -147,7 +147,7 @@
                     android:text="11:54 ص"
                     android:textColor="#FFFFFF"
                     android:textSize="21sp"
-                    android:fontFamily="@font/thmanyah_bold" />
+                    android:fontFamily="@string/font_bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -183,14 +183,14 @@
                         android:text="العصر"
                         android:textColor="#E2E8F0"
                         android:textSize="15sp"
-                        android:fontFamily="@font/thmanyah_medium" />
+                        android:fontFamily="@string/font_medium" />
 
                     <TextView
                         android:id="@+id/prayerNextBadge2"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="10sp"
-                        android:fontFamily="@font/thmanyah_regular"
+                        android:fontFamily="@string/font_regular"
                         android:layout_marginStart="6dp"
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
@@ -206,7 +206,7 @@
                     android:text="3:14 م"
                     android:textColor="#FFFFFF"
                     android:textSize="21sp"
-                    android:fontFamily="@font/thmanyah_bold" />
+                    android:fontFamily="@string/font_bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -242,14 +242,14 @@
                         android:text="المغرب"
                         android:textColor="#E2E8F0"
                         android:textSize="15sp"
-                        android:fontFamily="@font/thmanyah_medium" />
+                        android:fontFamily="@string/font_medium" />
 
                     <TextView
                         android:id="@+id/prayerNextBadge3"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="10sp"
-                        android:fontFamily="@font/thmanyah_regular"
+                        android:fontFamily="@string/font_regular"
                         android:layout_marginStart="6dp"
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
@@ -265,7 +265,7 @@
                     android:text="5:42 م"
                     android:textColor="#FFFFFF"
                     android:textSize="21sp"
-                    android:fontFamily="@font/thmanyah_bold" />
+                    android:fontFamily="@string/font_bold" />
             </LinearLayout>
         </FrameLayout>
 
@@ -300,14 +300,14 @@
                         android:text="العشاء"
                         android:textColor="#E2E8F0"
                         android:textSize="15sp"
-                        android:fontFamily="@font/thmanyah_medium" />
+                        android:fontFamily="@string/font_medium" />
 
                     <TextView
                         android:id="@+id/prayerNextBadge4"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="10sp"
-                        android:fontFamily="@font/thmanyah_regular"
+                        android:fontFamily="@string/font_regular"
                         android:layout_marginStart="6dp"
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
@@ -323,7 +323,7 @@
                     android:text="7:12 م"
                     android:textColor="#FFFFFF"
                     android:textSize="21sp"
-                    android:fontFamily="@font/thmanyah_bold" />
+                    android:fontFamily="@string/font_bold" />
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
@@ -364,7 +364,7 @@
                 android:text="— حديث قدسي —"
                 android:textColor="#F59E0B"
                 android:textSize="12sp"
-                android:fontFamily="@font/thmanyah_bold"
+                android:fontFamily="@string/font_bold"
                 android:layout_marginBottom="4dp" />
 
             <TextView
@@ -379,7 +379,7 @@
                 android:text="عَنْ أَبِي هُرَيْرَةَ رَضِيَ اللَّهُ عَنْهُ قَالَ: قَالَ رَسُولُ اللَّهِ ﷺ: قَالَ اللَّهُ: أَعْدَدْتُ لِعِبَادِي الصَّالِحِينَ مَا لَا عَيْنٌ رَأَتْ، وَلَا أُذُنٌ سَمِعَتْ، وَلَا خَطَرَ عَلَى قَلْبِ بَشَرٍ"
                 android:textColor="#F8FAFC"
                 android:textSize="15sp"
-                android:fontFamily="@font/thmanyah_regular"
+                android:fontFamily="@string/font_regular"
                 android:layout_marginBottom="4dp" />
 
             <TextView
@@ -390,7 +390,7 @@
                 android:text="رواه البخاري ومسلم - الأحاديث القدسية (37)"
                 android:textColor="#94A3B8"
                 android:textSize="11sp"
-                android:fontFamily="@font/thmanyah_light" />
+                android:fontFamily="@string/font_light" />
         </LinearLayout>
 
         <!-- Card: Ramadan Countdown -->
@@ -428,7 +428,7 @@
                     android:text="باقٍ على رمضان"
                     android:textColor="#CBD5E1"
                     android:textSize="13sp"
-                    android:fontFamily="@font/thmanyah_medium"
+                    android:fontFamily="@string/font_medium"
                     android:layout_marginBottom="2dp" />
 
                 <TextView
@@ -438,7 +438,7 @@
                     android:text="108 يوماً"
                     android:textColor="#FFFFFF"
                     android:textSize="26sp"
-                    android:fontFamily="@font/thmanyah_bold"
+                    android:fontFamily="@string/font_bold"
                     android:layout_marginBottom="3dp" />
 
                 <TextView
@@ -450,7 +450,7 @@
                     android:textSize="11sp"
                     android:singleLine="true"
                     android:ellipsize="end"
-                    android:fontFamily="@font/thmanyah_light" />
+                    android:fontFamily="@string/font_light" />
             </LinearLayout>
 
             <!-- Crescent Moon Icon on the LEFT (alignParentEnd in RTL) -->
@@ -507,14 +507,14 @@
                         android:text="الفجر"
                         android:textColor="#E2E8F0"
                         android:textSize="15sp"
-                        android:fontFamily="@font/thmanyah_medium" />
+                        android:fontFamily="@string/font_medium" />
 
                     <TextView
                         android:id="@+id/compactPrayerNextBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textSize="10sp"
-                        android:fontFamily="@font/thmanyah_regular"
+                        android:fontFamily="@string/font_regular"
                         android:layout_marginStart="6dp"
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
@@ -529,7 +529,7 @@
                     android:text="4:51 ص"
                     android:textColor="#FFFFFF"
                     android:textSize="21sp"
-                    android:fontFamily="@font/thmanyah_bold" />
+                    android:fontFamily="@string/font_bold" />
 
                 <TextView
                     android:id="@+id/compactPrayerSunrise"
@@ -538,7 +538,7 @@
                     android:text="الشروق 6:06 ص"
                     android:textColor="#94A3B8"
                     android:textSize="10sp"
-                    android:fontFamily="@font/thmanyah_regular"
+                    android:fontFamily="@string/font_regular"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
         </FrameLayout>
@@ -567,7 +567,7 @@
                 android:text="— حديث قدسي —"
                 android:textColor="#F59E0B"
                 android:textSize="11sp"
-                android:fontFamily="@font/thmanyah_bold"
+                android:fontFamily="@string/font_bold"
                 android:layout_marginBottom="2dp" />
 
             <TextView
@@ -581,7 +581,7 @@
                 android:lineSpacingExtra="2dp"
                 android:textColor="#F8FAFC"
                 android:textSize="14sp"
-                android:fontFamily="@font/thmanyah_regular"
+                android:fontFamily="@string/font_regular"
                 android:layout_marginBottom="2dp" />
 
             <TextView
@@ -591,7 +591,7 @@
                 android:layout_gravity="center_horizontal"
                 android:textColor="#94A3B8"
                 android:textSize="10sp"
-                android:fontFamily="@font/thmanyah_regular" />
+                android:fontFamily="@string/font_regular" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

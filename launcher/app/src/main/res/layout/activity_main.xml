@@ -211,7 +211,7 @@
                     android:format24Hour="HH:mm"
                     android:textColor="#FFFFFFFF"
                     android:textSize="46sp"
-                    android:fontFamily="@font/thmanyah_bold"
+                    android:fontFamily="@string/font_bold"
                     android:letterSpacing="-0.04"
                     android:includeFontPadding="false" />
 
@@ -226,7 +226,7 @@
                     android:format24Hour=""
                     android:textColor="#B3FFFFFF"
                     android:textSize="17sp"
-                    android:fontFamily="@font/thmanyah_medium"
+                    android:fontFamily="@string/font_medium"
                     android:letterSpacing="0.08"
                     android:textAllCaps="true" />
             </LinearLayout>
@@ -256,7 +256,7 @@
                     android:singleLine="true"
                     android:textColor="#FFFFFFFF"
                     android:textSize="16sp"
-                    android:fontFamily="@font/thmanyah_bold"
+                    android:fontFamily="@string/font_bold"
                     android:letterSpacing="0.02" />
 
                 <!-- Date underneath -->
@@ -269,7 +269,7 @@
                     android:singleLine="true"
                     android:textColor="#CBD5E1"
                     android:textSize="12sp"
-                    android:fontFamily="@font/thmanyah_regular"
+                    android:fontFamily="@string/font_regular"
                     android:letterSpacing="0.02" />
 
                 <TextView
@@ -298,7 +298,7 @@
             android:ellipsize="end"
             android:textColor="#D9FFFFFF"
             android:textSize="13sp"
-            android:fontFamily="@font/thmanyah_regular"
+            android:fontFamily="@string/font_regular"
             android:focusable="false"
             android:visibility="gone" />
 

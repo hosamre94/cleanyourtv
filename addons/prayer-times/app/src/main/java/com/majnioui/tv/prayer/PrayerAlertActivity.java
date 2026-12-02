@@ -94,7 +94,9 @@ public class PrayerAlertActivity extends Activity {
         int iconRes = idx >= 0 ? PrayerScheduler.ICONS[idx] : R.drawable.icon;
         String arabicText = idx >= 0 ? PrayerScheduler.ARABIC[idx] : "";
 
-        Typeface font = getResources().getFont(R.font.thmanyah);
+        Typeface arabicFont = getResources().getFont(R.font.thmanyah);
+        Typeface latinFont = getResources().getFont(R.font.outfit);
+        Typeface titleFont = arabicText.isEmpty() ? latinFont : arabicFont;
         int accent = getColor(R.color.accent);
 
         // Card Container
@@ -143,7 +145,7 @@ public class PrayerAlertActivity extends Activity {
         arabicView.setText(arabicText.isEmpty() ? displayName : "حان الآن موعد صلاة " + arabicText);
         arabicView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         arabicView.setTextColor(Color.WHITE);
-        arabicView.setTypeface(Build.VERSION.SDK_INT >= 28 ? Typeface.create(font, 700, false) : font);
+        arabicView.setTypeface(Build.VERSION.SDK_INT >= 28 ? Typeface.create(titleFont, 700, false) : titleFont);
         titleRow.addView(arabicView);
         infoCol.addView(titleRow);
 

@@ -132,10 +132,8 @@ public class MainActivity extends Activity {
         if (loading) return;
         loading = true;
         final String day = today();
-        String url = "https://api.aladhan.com/v1/timings/"
-                + new SimpleDateFormat("dd-MM-yyyy", Locale.ROOT).format(new Date())
-                + "?latitude=" + getString(R.string.latitude) + "&longitude=" + getString(R.string.longitude)
-                + "&method=" + getString(R.string.method) + "&school=" + getString(R.string.school);
+        String dayParam = new SimpleDateFormat("dd-MM-yyyy", Locale.ROOT).format(new Date());
+        String url = PrayerScheduler.buildTimingsUrl(this, dayParam);
         new Thread(() -> {
             JSONObject json = null;
             try {
@@ -147,6 +145,9 @@ public class MainActivity extends Activity {
             main.post(() -> {
                 loading = false;
                 if (result == null) {
+                    if (minutes == null) {
+                        applyOfflineFallback(day);
+                    }
                     status.setText(getString(R.string.offline));
                     return;
                 }
@@ -165,6 +166,30 @@ public class MainActivity extends Activity {
                 }
             });
         }).start();
+    }
+
+    private void applyOfflineFallback(String day) {
+        try {
+            double lat = Double.parseDouble(getString(R.string.latitude));
+            double lon = Double.parseDouble(getString(R.string.longitude));
+            int school = 0;
+            try {
+                school = Integer.parseInt(getString(R.string.school).trim());
+            } catch (Exception ignored) {
+            }
+            int[] m = PrayerTimesCalc.calculate(Calendar.getInstance(), lat, lon, school);
+            String[] s = new String[NAMES.length];
+            for (int i = 0; i < NAMES.length; i++) {
+                s[i] = String.format(Locale.ROOT, "%02d:%02d", m[i] / 60, m[i] % 60);
+            }
+            minutes = m;
+            times = s;
+            loadedFor = day;
+            dates.setText(new SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH).format(new Date()));
+            render();
+        } catch (Exception e) {
+            Log.w(TAG, "offline fallback: " + e);
+        }
     }
 
     private void parse(JSONObject data) throws Exception {

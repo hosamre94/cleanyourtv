@@ -5,8 +5,13 @@
     <string name="longitude" translatable="false">-1.6178</string>
     <string name="place" translatable="false">Newcastle upon Tyne</string>
     <!-- Aladhan's calculation method (https://aladhan.com/calculation-methods), e.g. 2 ISNA, 3 Muslim World
-         League, 4 Umm al-Qura, 5 Egyptian, 13 Turkey, 20 Indonesia (Kemenag), 21 Morocco. -->
-    <string name="method" translatable="false">3</string>
+         League, 4 Umm al-Qura, 5 Egyptian, 13 Turkey, 15 Moonsighting Committee, 20 Kemenag, 21 Morocco,
+         99 Custom (configured via method_settings below). -->
+    <string name="method" translatable="false">99</string>
+    <!-- Custom method angles for method=99: "Fajr,Maghrib,Isha" (e.g. "13.6,null,13.1" for Newcastle UK). Leave empty otherwise. -->
+    <string name="method_settings" translatable="false">13.6,null,13.1</string>
+    <!-- Aladhan minute offsets: Imsak,Fajr,Sunrise,Dhuhr,Asr,Maghrib,Sunset,Isha,Midnight. Leave empty for none. -->
+    <string name="tune" translatable="false">0,0,0,1,0,2,0,0,0</string>
     <!-- Juristic school for Asr: 0 Shafi, 1 Hanafi. -->
     <string name="school" translatable="false">0</string>
     <color name="accent">#2BB673</color>

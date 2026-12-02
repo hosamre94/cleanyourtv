@@ -49,10 +49,10 @@ public class PrayerProvider extends ContentProvider {
         if (ctx == null) return cursor;
 
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String savedDate = prefs.getString(KEY_DATE, "");
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
 
-        if (!today.equals(savedDate)) {
+        if (PrayerScheduler.isCacheStale(ctx, prefs, today)) {
+            PrayerScheduler.calculateAndSaveOffline(ctx, today);
             // Trigger background fetch if cache is stale
             PrayerScheduler.fetchTimingsAndSchedule(ctx);
         }

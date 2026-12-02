@@ -33,6 +33,7 @@ public class PrayerScheduler {
     private static final String PREFS_NAME = "prayer_prefs";
     private static final String KEY_DATE = "cached_date";
     private static final String KEY_PLACE = "place";
+    private static final String KEY_CALC_SIG = "calc_sig";
 
     public static final String[] NAMES = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
     public static final int[] NAME_RES = {
@@ -61,11 +62,52 @@ public class PrayerScheduler {
         return -1;
     }
 
+    public static String calcSignature(Context ctx) {
+        return ctx.getString(R.string.latitude)
+                + "|" + ctx.getString(R.string.longitude)
+                + "|" + ctx.getString(R.string.method)
+                + "|" + ctx.getString(R.string.method_settings)
+                + "|" + ctx.getString(R.string.tune)
+                + "|" + ctx.getString(R.string.school);
+    }
+
+    public static boolean isCacheStale(Context ctx, SharedPreferences prefs, String today) {
+        return !today.equals(prefs.getString(KEY_DATE, ""))
+                || !calcSignature(ctx).equals(prefs.getString(KEY_CALC_SIG, ""));
+    }
+
+    public static String buildTimingsUrl(Context ctx, String dayParam) {
+        StringBuilder sb = new StringBuilder("https://api.aladhan.com/v1/timings/");
+        sb.append(dayParam)
+                .append("?latitude=").append(ctx.getString(R.string.latitude))
+                .append("&longitude=").append(ctx.getString(R.string.longitude))
+                .append("&method=").append(ctx.getString(R.string.method))
+                .append("&school=").append(ctx.getString(R.string.school));
+        String methodSettings = ctx.getString(R.string.method_settings).trim();
+        if (!methodSettings.isEmpty()) {
+            sb.append("&methodSettings=").append(methodSettings);
+        }
+        String tune = ctx.getString(R.string.tune).trim();
+        if (!tune.isEmpty()) {
+            sb.append("&tune=").append(tune);
+        }
+        return sb.toString();
+    }
+
+    private static int parseSchool(Context ctx) {
+        try {
+            return Integer.parseInt(ctx.getString(R.string.school).trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     public static void saveTimingsAndSchedule(Context ctx, String day, String[] names, String[] times, int[] minutes, String place) {
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
         editor.putString(KEY_DATE, day);
         editor.putString(KEY_PLACE, place);
+        editor.putString(KEY_CALC_SIG, calcSignature(ctx));
         for (int i = 0; i < names.length; i++) {
             editor.putString("time_" + names[i], times[i]);
             editor.putInt("min_" + names[i], minutes[i]);
@@ -121,7 +163,7 @@ public class PrayerScheduler {
             double lat = Double.parseDouble(ctx.getString(R.string.latitude));
             double lon = Double.parseDouble(ctx.getString(R.string.longitude));
             Calendar cal = Calendar.getInstance();
-            int[] calcMinutes = PrayerTimesCalc.calculate(cal, lat, lon);
+            int[] calcMinutes = PrayerTimesCalc.calculate(cal, lat, lon, parseSchool(ctx));
             String[] times = new String[NAMES.length];
             for (int i = 0; i < NAMES.length; i++) {
                 int h = calcMinutes[i] / 60;
@@ -142,10 +184,9 @@ public class PrayerScheduler {
         }
 
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String savedDate = prefs.getString(KEY_DATE, "");
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
 
-        if (!today.equals(savedDate)) {
+        if (isCacheStale(ctx, prefs, today)) {
             // Immediately populate today's timings offline so we never miss an alarm
             calculateAndSaveOffline(ctx, today);
             // Also trigger background fetch to refine from Aladhan if online
@@ -223,7 +264,7 @@ public class PrayerScheduler {
 
             double lat = Double.parseDouble(ctx.getString(R.string.latitude));
             double lon = Double.parseDouble(ctx.getString(R.string.longitude));
-            int[] tomorrowMinutes = PrayerTimesCalc.calculate(tomorrow, lat, lon);
+            int[] tomorrowMinutes = PrayerTimesCalc.calculate(tomorrow, lat, lon, parseSchool(ctx));
             int fajrMin = tomorrowMinutes[0];
             String fajrTime = String.format(Locale.ROOT, "%02d:%02d", fajrMin / 60, fajrMin % 60);
 
@@ -323,11 +364,7 @@ public class PrayerScheduler {
                 Context appContext = ctx.getApplicationContext();
                 String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
                 String dayParam = new SimpleDateFormat("dd-MM-yyyy", Locale.ROOT).format(new Date());
-                String url = "https://api.aladhan.com/v1/timings/" + dayParam
-                        + "?latitude=" + appContext.getString(R.string.latitude)
-                        + "&longitude=" + appContext.getString(R.string.longitude)
-                        + "&method=" + appContext.getString(R.string.method)
-                        + "&school=" + appContext.getString(R.string.school);
+                String url = buildTimingsUrl(appContext, dayParam);
 
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setConnectTimeout(10000);
@@ -362,7 +399,7 @@ public class PrayerScheduler {
                 // Ensure offline fallback exists for today if not already cached
                 String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
                 SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                if (!day.equals(prefs.getString(KEY_DATE, ""))) {
+                if (isCacheStale(ctx, prefs, day)) {
                     calculateAndSaveOffline(ctx, day);
                 }
             } finally {

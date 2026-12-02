@@ -3,20 +3,32 @@ package com.majnioui.tv.prayer;
 import java.util.Calendar;
 
 /**
- * Pure Java offline astronomical prayer times calculator (MWL / Shafi).
+ * Pure Java offline astronomical prayer times calculator (Newcastle / UK unified timetable).
  * Calculates prayer times instantly without requiring internet.
  */
 public final class PrayerTimesCalc {
 
     public static final String[] NAMES = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
+    private static final double FAJR_ANGLE = 13.6;
+    private static final double ISHA_ANGLE = 13.1;
+    private static final int DHUHR_MARGIN_MIN = 1;
+    private static final int MAGHRIB_MARGIN_MIN = 1;
 
     private PrayerTimesCalc() {}
 
     /**
-     * Calculates prayer times for a given day and coordinates.
+     * Calculates prayer times for a given day and coordinates (Shafi standard Asr).
      * Returns an array of 6 minutes from midnight [Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha].
      */
     public static int[] calculate(Calendar cal, double lat, double lon) {
+        return calculate(cal, lat, lon, 0);
+    }
+
+    /**
+     * Calculates prayer times for a given day, coordinates, and Asr school (0 Shafi, 1 Hanafi).
+     * Returns an array of 6 minutes from midnight [Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha].
+     */
+    public static int[] calculate(Calendar cal, double lat, double lon, int school) {
         int year = cal.get(Calendar.YEAR);
         int month = cal.get(Calendar.MONTH) + 1;
         int day = cal.get(Calendar.DAY_OF_MONTH);
@@ -45,30 +57,45 @@ public final class PrayerTimesCalc {
         // Noon (Dhuhr)
         double noon = fixHour(12.0 + timezone - lon / 15.0 - eqt);
 
-        // Sun angles: UK / Newcastle unified timetable (Fajr = 14.3 deg, Isha = 13.3 deg, Sunrise/Sunset = 0.833 deg)
-        double sunriseHour = noon - sunAngleTime(0.833, lat, decl);
-        double sunsetHour = noon + sunAngleTime(0.833, lat, decl);
-        double fajrHour = noon - sunAngleTime(14.3, lat, decl);
-        double ishaHour = noon + sunAngleTime(13.3, lat, decl);
+        // Sunrise and Sunset (standard refraction & sun radius = 0.833 deg)
+        double riseAngle = sunAngleTime(0.833, lat, decl);
+        double sunriseHour = Double.isNaN(riseAngle) ? fixHour(noon - 6.0) : fixHour(noon - riseAngle);
+        double sunsetHour = Double.isNaN(riseAngle) ? fixHour(noon + 6.0) : fixHour(noon + riseAngle);
 
-        // Asr (Shafi / Standard: shadow factor = 1)
-        double asrAngle = -arccot(1.0 + tan(Math.abs(lat - decl)));
-        double asrHour = noon + sunAngleTime(asrAngle, lat, decl);
+        double night = sunsetHour > sunriseHour ? (24.0 - (sunsetHour - sunriseHour)) : (sunriseHour - sunsetHour);
+        if (night <= 0.0 || night >= 24.0) night = 12.0;
 
-        int fajrMin = (int) Math.round(fajrHour * 60);
-        int sunriseMin = (int) Math.round(sunriseHour * 60);
-        int dhuhrMin = (int) Math.round(noon * 60);
-        int asrMin = (int) Math.round(asrHour * 60);
-        int maghribMin = (int) Math.round(sunsetHour * 60);
-        int ishaMin = (int) Math.round(ishaHour * 60);
+        double fajrAngleHour = sunAngleTime(FAJR_ANGLE, lat, decl);
+        double fajrHour = Double.isNaN(fajrAngleHour)
+                ? fixHour(sunriseHour - (night * (FAJR_ANGLE / 60.0)))
+                : fixHour(noon - fajrAngleHour);
+
+        double ishaAngleHour = sunAngleTime(ISHA_ANGLE, lat, decl);
+        double ishaHour = Double.isNaN(ishaAngleHour)
+                ? fixHour(sunsetHour + (night * (ISHA_ANGLE / 60.0)))
+                : fixHour(noon + ishaAngleHour);
+
+        // Asr (0 = Shafi shadow factor 1.0, 1 = Hanafi shadow factor 2.0)
+        double shadowFactor = school == 1 ? 2.0 : 1.0;
+        double asrAngle = -arccot(shadowFactor + tan(Math.abs(lat - decl)));
+        double asrAngleHour = sunAngleTime(asrAngle, lat, decl);
+        double asrHour = Double.isNaN(asrAngleHour)
+                ? fixHour(noon + (sunsetHour - noon) * 0.5)
+                : fixHour(noon + asrAngleHour);
+
+        int fajrMin = fixMinutes((int) Math.round(fajrHour * 60));
+        int sunriseMin = fixMinutes((int) Math.round(sunriseHour * 60));
+        int dhuhrMin = fixMinutes((int) Math.round(noon * 60) + DHUHR_MARGIN_MIN);
+        int asrMin = fixMinutes((int) Math.round(asrHour * 60));
+        int maghribMin = fixMinutes((int) Math.round(sunsetHour * 60) + MAGHRIB_MARGIN_MIN);
+        int ishaMin = fixMinutes((int) Math.round(ishaHour * 60));
 
         return new int[]{fajrMin, sunriseMin, dhuhrMin, asrMin, maghribMin, ishaMin};
     }
 
     private static double sunAngleTime(double angle, double lat, double decl) {
         double val = (-sin(angle) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl));
-        if (val > 1.0) val = 1.0;
-        if (val < -1.0) val = -1.0;
+        if (val > 1.0 || val < -1.0) return Double.NaN;
         return acos(val) / 15.0;
     }
 
@@ -88,5 +115,10 @@ public final class PrayerTimesCalc {
     private static double fixHour(double h) {
         h = h - 24.0 * Math.floor(h / 24.0);
         return h < 0 ? h + 24.0 : h;
+    }
+
+    private static int fixMinutes(int m) {
+        int r = m % 1440;
+        return r < 0 ? r + 1440 : r;
     }
 }

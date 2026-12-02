@@ -89,6 +89,8 @@ public final class PrayerTimesCalc {
         double ishaAngle = 17.0;
         boolean ishaFixedInterval = false;
         double ishaFixedMinutes = 90.0;
+        int dhuhrMargin = 0;
+        int maghribMargin = 0;
 
         if ("isna".equals(m)) {
             fajrAngle = 15.0;
@@ -106,9 +108,14 @@ public final class PrayerTimesCalc {
         } else if ("tehran".equals(m)) {
             fajrAngle = 17.7;
             ishaAngle = 14.0;
-        } else if ("uk14".equals(m) || "unified".equals(m) || "uk".equals(m) || "newcastle".equals(m)) {
-            fajrAngle = 14.1;
-            ishaAngle = 15.0;
+        } else if ("uk".equals(m)) {
+            fajrAngle = 18.0;
+            ishaAngle = 18.0;
+        } else if ("uk14".equals(m) || "unified".equals(m) || "newcastle".equals(m)) {
+            fajrAngle = 13.6;
+            ishaAngle = 13.1;
+            dhuhrMargin = 1;
+            maghribMargin = 1;
         }
 
         // Night duration for high-latitude night-share fallback
@@ -142,9 +149,9 @@ public final class PrayerTimesCalc {
 
         int fajrMin = fixMinutes((int) Math.round(fajrHour * 60) + offsetMinutes);
         int sunriseMin = fixMinutes((int) Math.round(sunriseHour * 60) + offsetMinutes);
-        int dhuhrMin = fixMinutes((int) Math.round(noon * 60) + offsetMinutes);
+        int dhuhrMin = fixMinutes((int) Math.round(noon * 60) + dhuhrMargin + offsetMinutes);
         int asrMin = fixMinutes((int) Math.round(asrHour * 60) + offsetMinutes);
-        int maghribMin = fixMinutes((int) Math.round(sunsetHour * 60) + offsetMinutes);
+        int maghribMin = fixMinutes((int) Math.round(sunsetHour * 60) + maghribMargin + offsetMinutes);
         int ishaMin = fixMinutes((int) Math.round(ishaHour * 60) + offsetMinutes);
 
         return new int[]{fajrMin, sunriseMin, dhuhrMin, asrMin, maghribMin, ishaMin};

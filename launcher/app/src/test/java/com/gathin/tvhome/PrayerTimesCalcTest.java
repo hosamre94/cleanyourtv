@@ -138,10 +138,13 @@ public class PrayerTimesCalcTest {
 
     @Test
     public void ukUnifiedFajrMatchesLocalTimetable() {
-        Calendar cal = day(2026, 11, 16, "Europe/London");
-        int[] times = PrayerTimesCalc.calculate(cal, 54.9783, -1.6178, "uk14", "shafi", 0);
-        // Fajr for Newcastle on 16 Nov with 14.0° angle is exactly 05:59 (359 min)
-        assertEquals("Fajr at 05:59", 5 * 60 + 59, times[0]);
+        Calendar dec1 = day(2026, 12, 1, "Europe/London");
+        int[] times = PrayerTimesCalc.calculate(dec1, 54.9783, -1.6178, "uk14", "shafi", 0);
+        assertEquals("Fajr at 06:25", 6 * 60 + 25, times[0]);
+        assertEquals("Dhuhr at 11:56", 11 * 60 + 56, times[2]);
+        assertEquals("Asr at 13:27", 13 * 60 + 27, times[3]);
+        assertEquals("Maghrib at 15:45", 15 * 60 + 45, times[4]);
+        assertEquals("Isha at 17:22", 17 * 60 + 22, times[5]);
     }
 
     @Test
