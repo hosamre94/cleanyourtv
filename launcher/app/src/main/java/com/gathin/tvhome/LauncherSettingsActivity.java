@@ -165,6 +165,14 @@ public final class LauncherSettingsActivity extends Activity {
             openOnStartChoice.setVisibility(View.VISIBLE);
             openOnStartChoice.setOnClickListener(v -> showOpenOnStartPicker());
         }
+        TextView wledChoice = findViewById(R.id.wledChoice);
+        Intent wledSettings = new Intent("com.cleanyourtv.wledtoggle.SETTINGS");
+        ResolveInfo wledTarget = getPackageManager().resolveActivity(wledSettings, 0);
+        if (wledTarget != null) {
+            wledChoice.setText(wledTarget.loadLabel(getPackageManager()));
+            wledChoice.setVisibility(View.VISIBLE);
+            wledChoice.setOnClickListener(v -> open(wledSettings));
+        }
         followThemeChoice = findViewById(R.id.followThemeChoice);
         followThemeChoice.setOnClickListener(v -> {
             if (!hasOnTvChoices()) return;

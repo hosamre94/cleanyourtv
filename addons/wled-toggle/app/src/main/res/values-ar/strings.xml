@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">إضاءة التلفاز</string>
+    <string name="settings_title">إضاءة التلفاز (WLED)</string>
+    <string name="note_setup">أدخل عنوان IP أو اسم جهاز WLED ESP32 على شبكة الواي فاي. الضغط على الزر في الشريط العلوي يشغّل الإضاءة أو يطفئها مباشرة.</string>
+    <string name="label_address">عنوان IP أو اسم WLED</string>
+    <string name="hint_address">192.168.1.50</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_test_toggle">حفظ وتجربة التشغيل/الإطفاء</string>
+    <string name="action_back">رجوع</string>
+    <string name="state_toggling">جاري تبديل إضاءة التلفاز…</string>
+    <string name="state_on">إضاءة التلفاز: تعمل</string>
+    <string name="state_off">إضاءة التلفاز: مطفأة</string>
+    <string name="status_saved_address">تم الحفظ: %1$s</string>
+    <string name="status_on_brightness">إضاءة التلفاز: تعمل (%1$d%% · %2$s)</string>
+    <string name="status_offline_detail">غير متصل (%1$s): %2$s</string>
+    <string name="note_invalid_url">أدخل عنوان IP صالحاً مثل 192.168.1.50</string>
+    <string name="toast_setup_required">اضبط عنوان WLED من إعدادات المشغّل</string>
+    <string name="toast_offline">إضاءة التلفاز غير متصلة (%1$s)</string>
+</resources>

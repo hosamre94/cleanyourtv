@@ -18,6 +18,8 @@ import android.content.pm.ChangedPackages;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.database.ContentObserver;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -92,6 +94,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * tvOS style home: black, a pinned dock row, an app grid, and one glass highlight that springs between tiles.
@@ -1213,6 +1218,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         updateClockVisibility();
         clockRefresh.start();   // with timeReceiver: while Home is visible, paused or not
         tileRefresh.onStart();
+        if (wledButton != null && !wledObserverRegistered) {
+            try {
+                getContentResolver().registerContentObserver(wledStateUri(), false, wledObserver);
+                wledObserverRegistered = true;
+            } catch (SecurityException ignored) {
+            }
+        }
     }
 
     @Override
@@ -1251,6 +1263,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (openLiveTvAfterBoot()) return;
         updateGreeting();
         updatePanel();
+        if (wledButton != null) updateWledButtonState(true);
         // Back from an app opened from its tile, focus is still on that tile, so the cinematic "Last opened" line kept
         // the time from before this launch ("2 days ago" right after opening it). Refresh it.
         if (cinematic && heroMeta != null && lastFocused >= 0 && lastFocused < adapter.appCount()) updateHeroMeta(lastFocused);
@@ -1471,6 +1484,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         handler.removeCallbacks(clockCheck);
         stopped = true;
         tileRefresh.onStop();
+        if (wledObserverRegistered) {
+            getContentResolver().unregisterContentObserver(wledObserver);
+            wledObserverRegistered = false;
+        }
         // With a key helper on, the process stays in the foreground: Android sends RUNNING_LOW once, often while
         // Home is still in front (which keeps everything), and calls onTrimMemory again only when the level
         // changes. Read the level now that Home is gone, so the tiles go even when the callback came too early.
@@ -1527,6 +1544,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         RemoteKeys.release(this);
         cancelHoldOk();
         if (gameDay != null) gameDay.shutdown();
+        wledIo.shutdownNow();
         unregisterReceiver(packageReceiver);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
         wallpaperPlayer.close();
@@ -2733,6 +2751,59 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** top_bar_apps buttons, in bar order. */
     private final List<View> topAppButtons = new ArrayList<>();
+    private static final String WLED_PACKAGE = "com.cleanyourtv.wledtoggle";
+    private static final String WLED_STATE_URI_STRING = "content://com.cleanyourtv.wledtoggle.state/state";
+    private TextView wledButton;
+    private ColorStateList wledPlainTint;
+    private ColorStateList wledOnTint;
+    private Boolean wledLastOn;
+    private boolean wledObserverRegistered;
+    private final ExecutorService wledIo = Executors.newSingleThreadExecutor();
+    private final ContentObserver wledObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override
+        public void onChange(boolean selfChange) {
+            updateWledButtonState(false);
+        }
+    };
+
+    private static Uri wledStateUri() {
+        return Uri.parse(WLED_STATE_URI_STRING);
+    }
+
+    private void applyWledIcon(boolean on) {
+        if (wledButton == null) return;
+        if (wledLastOn != null && wledLastOn == on) return;
+        wledLastOn = on;
+        wledButton.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                on ? R.drawable.ic_bulb_on : R.drawable.ic_bulb_off, 0, 0, 0);
+        wledButton.setCompoundDrawableTintList(on ? wledOnTint : wledPlainTint);
+    }
+
+    private void updateWledButtonState(boolean refreshRemote) {
+        if (wledButton == null) return;
+        try {
+            wledIo.execute(() -> {
+                Uri uri = wledStateUri();
+                if (refreshRemote) {
+                    try {
+                        getContentResolver().call(uri, "refresh", null, null);
+                    } catch (Exception ignored) {
+                    }
+                }
+                boolean on = false;
+                try (Cursor cursor = getContentResolver().query(uri, null, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int idx = cursor.getColumnIndex("on");
+                        if (idx >= 0) on = cursor.getInt(idx) != 0;
+                    }
+                } catch (Exception ignored) {
+                }
+                final boolean resolvedOn = on;
+                handler.post(() -> applyWledIcon(resolvedOn));
+            });
+        } catch (RejectedExecutionException ignored) {
+        }
+    }
 
     /**
      * Puts each top_bar_apps app in the top bar as a round pill with the app's own logo, left of the network pill.
@@ -2763,15 +2834,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             TextView button = (TextView) getLayoutInflater().inflate(R.layout.top_app_button, bar, false);
             // pillKeys finds the bar's ends by id: without one of its own, every app button would be an end.
             button.setId(View.generateViewId());
-            logo.setBounds(0, 0, size, size);
-            button.setCompoundDrawablesRelative(logo, null, null, null);
-            button.setCompoundDrawableTintList(null);
+            if (WLED_PACKAGE.equals(pkg)) {
+                wledButton = button;
+                wledPlainTint = button.getCompoundDrawableTintList();
+                wledOnTint = getColorStateList(R.color.pill_icon_bulb_on);
+                wledLastOn = null;
+                applyWledIcon(false);
+                updateWledButtonState(false);
+            } else {
+                logo.setBounds(0, 0, size, size);
+                button.setCompoundDrawablesRelative(logo, null, null, null);
+                button.setCompoundDrawableTintList(null);
+            }
             button.setContentDescription(label);
             Intent target = launch;
             // An input: action switches the TV input, as the tile for the same app does.
             String inputId = LaunchActions.inputId(launchActions.get(pkg));
             if (inputId != null) button.setOnClickListener(v -> openInput(inputId));
             else button.setOnClickListener(v -> open(new Intent(target)));
+            Intent appSettings = new Intent(pkg + ".SETTINGS").setPackage(pkg);
+            if (pm.resolveActivity(appSettings, 0) != null) {
+                button.setOnLongClickListener(v -> {
+                    open(new Intent(appSettings));
+                    return true;
+                });
+            }
             // After the network pill and the VPN pill; the Hebrew bar runs the other way, so before both there.
             bar.addView(button, bar.indexOfChild(getResources().getBoolean(R.bool.rtl_menu_bar) ? btnVpn : btnWifi));
             topAppButtons.add(button);

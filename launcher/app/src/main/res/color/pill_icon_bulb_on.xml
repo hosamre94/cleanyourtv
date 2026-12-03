@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warm amber while WLED is on; deep amber on the focused white pill for clear contrast. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#FFD97706" />
+    <item android:color="#FFFBBF24" />
+</selector>

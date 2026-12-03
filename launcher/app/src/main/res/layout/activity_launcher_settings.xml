@@ -157,6 +157,12 @@
             android:visibility="gone" />
 
         <TextView
+            android:id="@+id/wledChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="18dp"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/followThemeChoice"
             style="@style/SettingsRow"
             android:layout_marginTop="18dp"

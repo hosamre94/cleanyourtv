@@ -1,0 +1,2 @@
+-keepclassmembers class com.cleanyourtv.wledtoggle.ConfigProvider { *; }
+-keepclassmembers class com.cleanyourtv.wledtoggle.StateProvider { *; }
