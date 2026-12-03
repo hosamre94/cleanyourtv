@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.PowerManager;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -23,6 +24,7 @@ public class PrayerScheduler {
     private static final String TAG = "PrayerScheduler";
     public static final String ACTION_PRAYER_ALARM = "com.majnioui.tv.prayer.ACTION_PRAYER_ALARM";
     public static final String ACTION_REFRESH_ALARM = "com.majnioui.tv.prayer.ACTION_REFRESH_ALARM";
+    public static final String ACTION_RESCHEDULE = "com.majnioui.tv.prayer.ACTION_RESCHEDULE";
 
     public static final String EXTRA_PRAYER_NAME = "prayer_name";
     public static final String EXTRA_PRAYER_TIME = "prayer_time";
@@ -31,6 +33,7 @@ public class PrayerScheduler {
     private static final String PREFS_NAME = "prayer_prefs";
     private static final String KEY_DATE = "cached_date";
     private static final String KEY_PLACE = "place";
+    private static final String KEY_CALC_SIG = "calc_sig";
 
     public static final String[] NAMES = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
     public static final int[] NAME_RES = {
@@ -59,16 +62,62 @@ public class PrayerScheduler {
         return -1;
     }
 
+    public static String calcSignature(Context ctx) {
+        return ctx.getString(R.string.latitude)
+                + "|" + ctx.getString(R.string.longitude)
+                + "|" + ctx.getString(R.string.method)
+                + "|" + ctx.getString(R.string.method_settings)
+                + "|" + ctx.getString(R.string.tune)
+                + "|" + ctx.getString(R.string.school);
+    }
+
+    public static boolean isCacheStale(Context ctx, SharedPreferences prefs, String today) {
+        return !today.equals(prefs.getString(KEY_DATE, ""))
+                || !calcSignature(ctx).equals(prefs.getString(KEY_CALC_SIG, ""));
+    }
+
+    public static String buildTimingsUrl(Context ctx, String dayParam) {
+        StringBuilder sb = new StringBuilder("https://api.aladhan.com/v1/timings/");
+        sb.append(dayParam)
+                .append("?latitude=").append(ctx.getString(R.string.latitude))
+                .append("&longitude=").append(ctx.getString(R.string.longitude))
+                .append("&method=").append(ctx.getString(R.string.method))
+                .append("&school=").append(ctx.getString(R.string.school));
+        String methodSettings = ctx.getString(R.string.method_settings).trim();
+        if (!methodSettings.isEmpty()) {
+            sb.append("&methodSettings=").append(methodSettings);
+        }
+        String tune = ctx.getString(R.string.tune).trim();
+        if (!tune.isEmpty()) {
+            sb.append("&tune=").append(tune);
+        }
+        return sb.toString();
+    }
+
+    private static int parseSchool(Context ctx) {
+        try {
+            return Integer.parseInt(ctx.getString(R.string.school).trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     public static void saveTimingsAndSchedule(Context ctx, String day, String[] names, String[] times, int[] minutes, String place) {
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = prefs.edit();
         editor.putString(KEY_DATE, day);
         editor.putString(KEY_PLACE, place);
+        editor.putString(KEY_CALC_SIG, calcSignature(ctx));
         for (int i = 0; i < names.length; i++) {
             editor.putString("time_" + names[i], times[i]);
             editor.putInt("min_" + names[i], minutes[i]);
         }
         editor.apply();
+
+        try {
+            ctx.getContentResolver().notifyChange(PrayerProvider.CONTENT_URI, null);
+        } catch (Exception ignored) {
+        }
 
         if (ctx.getResources().getBoolean(R.bool.reminders)) {
             scheduleNext(ctx);
@@ -109,6 +158,25 @@ public class PrayerScheduler {
         Log.i(TAG, "All prayer reminder alarms cancelled");
     }
 
+    public static void calculateAndSaveOffline(Context ctx, String day) {
+        try {
+            double lat = Double.parseDouble(ctx.getString(R.string.latitude));
+            double lon = Double.parseDouble(ctx.getString(R.string.longitude));
+            Calendar cal = Calendar.getInstance();
+            int[] calcMinutes = PrayerTimesCalc.calculate(cal, lat, lon, parseSchool(ctx));
+            String[] times = new String[NAMES.length];
+            for (int i = 0; i < NAMES.length; i++) {
+                int h = calcMinutes[i] / 60;
+                int m = calcMinutes[i] % 60;
+                times[i] = String.format(Locale.ROOT, "%02d:%02d", h, m);
+            }
+            saveTimingsAndSchedule(ctx, day, NAMES, times, calcMinutes, ctx.getString(R.string.place));
+            Log.i(TAG, "Offline prayer calculation applied successfully for " + day);
+        } catch (Exception e) {
+            Log.w(TAG, "calculateAndSaveOffline error: " + e);
+        }
+    }
+
     public static void scheduleNext(Context ctx) {
         if (!ctx.getResources().getBoolean(R.bool.reminders)) {
             cancel(ctx);
@@ -116,11 +184,12 @@ public class PrayerScheduler {
         }
 
         SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String savedDate = prefs.getString(KEY_DATE, "");
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
 
-        if (!today.equals(savedDate)) {
-            // Data for today is not available yet, fetch in background
+        if (isCacheStale(ctx, prefs, today)) {
+            // Immediately populate today's timings offline so we never miss an alarm
+            calculateAndSaveOffline(ctx, today);
+            // Also trigger background fetch to refine from Aladhan if online
             fetchTimingsAndSchedule(ctx);
             return;
         }
@@ -149,6 +218,20 @@ public class PrayerScheduler {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
+        // Cancel any existing prayer alarm first to ensure only the single next alarm is registered
+        Intent pIntent = new Intent(ctx, PrayerReceiver.class);
+        pIntent.setAction(ACTION_PRAYER_ALARM);
+        PendingIntent existingPi = PendingIntent.getBroadcast(
+                ctx,
+                1001,
+                pIntent,
+                PendingIntent.FLAG_NO_CREATE | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0)
+        );
+        if (existingPi != null) {
+            am.cancel(existingPi);
+            existingPi.cancel();
+        }
+
         if (nextIdx >= 0) {
             // Next prayer is today
             Calendar target = (Calendar) now.clone();
@@ -158,7 +241,7 @@ public class PrayerScheduler {
             target.set(Calendar.MILLISECOND, 0);
 
             long triggerAtMillis = target.getTimeInMillis();
-            Log.i(TAG, "Scheduling alarm for " + NAMES[nextIdx] + " (" + times[nextIdx] + ") at " + target.getTime());
+            Log.i(TAG, "Scheduling next single prayer alarm for " + NAMES[nextIdx] + " (" + times[nextIdx] + ") at " + target.getTime());
 
             Intent intent = new Intent(ctx, PrayerReceiver.class);
             intent.setAction(ACTION_PRAYER_ALARM);
@@ -175,27 +258,57 @@ public class PrayerScheduler {
 
             setAlarm(am, triggerAtMillis, pi);
         } else {
-            // All prayers for today have passed. Schedule refresh at 00:05 tomorrow morning
-            Calendar target = (Calendar) now.clone();
-            target.add(Calendar.DAY_OF_YEAR, 1);
-            target.set(Calendar.HOUR_OF_DAY, 0);
-            target.set(Calendar.MINUTE, 5);
-            target.set(Calendar.SECOND, 0);
-            target.set(Calendar.MILLISECOND, 0);
+            // All prayers for today have passed. Next prayer is tomorrow's Fajr!
+            Calendar tomorrow = (Calendar) now.clone();
+            tomorrow.add(Calendar.DAY_OF_YEAR, 1);
 
-            Log.i(TAG, "All prayers passed for today. Scheduling daily refresh at " + target.getTime());
+            double lat = Double.parseDouble(ctx.getString(R.string.latitude));
+            double lon = Double.parseDouble(ctx.getString(R.string.longitude));
+            int[] tomorrowMinutes = PrayerTimesCalc.calculate(tomorrow, lat, lon, parseSchool(ctx));
+            int fajrMin = tomorrowMinutes[0];
+            String fajrTime = String.format(Locale.ROOT, "%02d:%02d", fajrMin / 60, fajrMin % 60);
+
+            tomorrow.set(Calendar.HOUR_OF_DAY, fajrMin / 60);
+            tomorrow.set(Calendar.MINUTE, fajrMin % 60);
+            tomorrow.set(Calendar.SECOND, 0);
+            tomorrow.set(Calendar.MILLISECOND, 0);
+
+            Log.i(TAG, "All prayers passed for today. Scheduling single next alarm for tomorrow's Fajr (" + fajrTime + ") at " + tomorrow.getTime());
 
             Intent intent = new Intent(ctx, PrayerReceiver.class);
-            intent.setAction(ACTION_REFRESH_ALARM);
+            intent.setAction(ACTION_PRAYER_ALARM);
+            intent.putExtra(EXTRA_PRAYER_NAME, "Fajr");
+            intent.putExtra(EXTRA_PRAYER_TIME, fajrTime);
+            intent.putExtra(EXTRA_PLACE, place);
 
             PendingIntent pi = PendingIntent.getBroadcast(
                     ctx,
-                    1002,
+                    1001,
                     intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0)
             );
 
-            setAlarm(am, target.getTimeInMillis(), pi);
+            setAlarm(am, tomorrow.getTimeInMillis(), pi);
+
+            // Also schedule daily refresh at 00:05 tomorrow morning
+            Calendar refreshTarget = (Calendar) now.clone();
+            refreshTarget.add(Calendar.DAY_OF_YEAR, 1);
+            refreshTarget.set(Calendar.HOUR_OF_DAY, 0);
+            refreshTarget.set(Calendar.MINUTE, 5);
+            refreshTarget.set(Calendar.SECOND, 0);
+            refreshTarget.set(Calendar.MILLISECOND, 0);
+
+            Intent rIntent = new Intent(ctx, PrayerReceiver.class);
+            rIntent.setAction(ACTION_REFRESH_ALARM);
+
+            PendingIntent rPi = PendingIntent.getBroadcast(
+                    ctx,
+                    1002,
+                    rIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0)
+            );
+
+            setAlarm(am, refreshTarget.getTimeInMillis(), rPi);
         }
     }
 
@@ -238,16 +351,20 @@ public class PrayerScheduler {
             return;
         }
 
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        PowerManager.WakeLock wakeLock = null;
+        if (pm != null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PrayerScheduler:FetchWakeLock");
+            wakeLock.acquire(15000);
+        }
+        final PowerManager.WakeLock wl = wakeLock;
+
         new Thread(() -> {
             try {
                 Context appContext = ctx.getApplicationContext();
                 String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
                 String dayParam = new SimpleDateFormat("dd-MM-yyyy", Locale.ROOT).format(new Date());
-                String url = "https://api.aladhan.com/v1/timings/" + dayParam
-                        + "?latitude=" + appContext.getString(R.string.latitude)
-                        + "&longitude=" + appContext.getString(R.string.longitude)
-                        + "&method=" + appContext.getString(R.string.method)
-                        + "&school=" + appContext.getString(R.string.school);
+                String url = buildTimingsUrl(appContext, dayParam);
 
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setConnectTimeout(10000);
@@ -279,6 +396,18 @@ public class PrayerScheduler {
             } catch (Exception e) {
                 Log.w(TAG, "Background fetch error: " + e);
                 retryRefresh(ctx.getApplicationContext());
+                // Ensure offline fallback exists for today if not already cached
+                String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date());
+                SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                if (isCacheStale(ctx, prefs, day)) {
+                    calculateAndSaveOffline(ctx, day);
+                }
+            } finally {
+                if (wl != null && wl.isHeld()) {
+                    try {
+                        wl.release();
+                    } catch (Exception ignored) {}
+                }
             }
         }).start();
     }

@@ -15,10 +15,7 @@ public class BootReceiver extends BroadcastReceiver {
             return;
         }
         String action = intent != null ? intent.getAction() : "";
-        Log.i(TAG, "onReceive boot/update action: " + action);
-        if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
-                || Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
-            PrayerScheduler.scheduleNext(context);
-        }
+        Log.i(TAG, "onReceive action: " + action + ", rescheduling next prayer alarm");
+        PrayerScheduler.scheduleNext(context);
     }
 }

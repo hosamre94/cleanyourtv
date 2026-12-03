@@ -17,6 +17,15 @@
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:allowBackup="false">
 
+        <meta-data
+            android:name="com.gathin.tvhome.games"
+            android:value="com.majnioui.tv.prayer.feed" />
+
+        <provider
+            android:name=".PrayerProvider"
+            android:authorities="com.majnioui.tv.prayer.feed"
+            android:exported="true" />
+
         <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -33,7 +42,7 @@
 
         <activity
             android:name=".PrayerAlertActivity"
-            android:exported="false"
+            android:exported="true"
             android:theme="@android:style/Theme.Material.Dialog.NoActionBar"
             android:launchMode="singleTop"
             android:taskAffinity=""
@@ -49,6 +58,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="com.majnioui.tv.prayer.ACTION_RESCHEDULE" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>

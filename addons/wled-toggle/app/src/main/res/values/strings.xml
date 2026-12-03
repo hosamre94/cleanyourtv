@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV Light</string>
+    <string name="settings_title">TV Light (WLED)</string>
+    <string name="note_setup">Enter your WLED ESP32 IP or hostname on Wi-Fi. Tapping the top-bar icon toggles the light directly.</string>
+    <string name="label_address">WLED IP or hostname</string>
+    <string name="hint_address">192.168.1.50</string>
+    <string name="action_save">Save</string>
+    <string name="action_test_toggle">Save &amp; Test Toggle</string>
+    <string name="action_back">Back</string>
+    <string name="state_toggling">Toggling TV light…</string>
+    <string name="state_on">TV Light: On</string>
+    <string name="state_off">TV Light: Off</string>
+    <string name="status_saved_address">Saved: %1$s</string>
+    <string name="status_on_brightness">TV Light: On (%1$d%% · %2$s)</string>
+    <string name="status_offline_detail">Offline (%1$s): %2$s</string>
+    <string name="note_invalid_url">Enter a valid IP or http:// address, for example 192.168.1.50</string>
+    <string name="toast_setup_required">Set WLED IP in Launcher Settings</string>
+    <string name="toast_offline">TV Light offline (%1$s)</string>
+</resources>

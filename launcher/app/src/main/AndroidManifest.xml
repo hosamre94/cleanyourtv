@@ -55,6 +55,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="com.gathin.tvhome.category.DOCK_CARD" />
         </intent>
+        <intent>
+            <action android:name="com.cleanyourtv.wledtoggle.SETTINGS" />
+        </intent>
+        <provider android:authorities="com.cleanyourtv.wledtoggle.state" />
         <!-- stock_home_redirect: HomeKeyService looks up the stock launcher's HOME activity. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -76,6 +80,7 @@
         android:banner="@drawable/banner"
         android:theme="@style/Theme.TvHome"
         android:allowBackup="false"
+        android:supportsRtl="true"
         android:localeConfig="@xml/locales_config">
 
         <activity
